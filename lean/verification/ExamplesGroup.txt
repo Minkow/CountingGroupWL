@@ -1,0 +1,4 @@
+One-element table rejected by both the 91-tag and 201-tag tests.
+Cyclic table accepted = false
+T is full, ranks = (2, 3)
+T is zero, ranks = (2, 2)

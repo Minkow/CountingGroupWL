@@ -1,0 +1,1 @@
+72 bits. Accepted X + (1-X). Rejected X + X and nonzero padding.

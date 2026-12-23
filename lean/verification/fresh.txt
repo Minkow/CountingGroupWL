@@ -1,0 +1,3 @@
+replaying Proof with --fresh
+
+Exit status 0

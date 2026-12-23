@@ -1,0 +1,1 @@
+14 lines, width 2, 2184 bits. Accepted two orders and rejected the isomorphic control.

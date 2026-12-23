@@ -1,0 +1,42 @@
+# Rank comparison and homogeneous restrictions
+
+The declarations below live in `PersistentTrace.Counting`. They work over an arbitrary finite field $K$ of cardinality $q$. The paper specializes to prime fields. All probability statements use inequalities of natural numbers with denominators cleared.
+
+## Eight matrices
+
+- `centralizer_bound` in `Proof/CountCentralizer.lean` gives the centralizer bound by a ground-field argument. Let $T$ have distance at least $j$ from every scalar. For a subspace $C$ of commuting maps let $S$ be its common kernel and put $r=\dim S$. The strengthened induction claim is $2\dim C+d(j+r)\le 2d^2$.
+- If every $Tx$ belongs to $S+Kx$, the two linear maps to $V/S$ given by $x\mapsto Tx+S$ and $x\mapsto x+S$ are pointwise proportional and hence proportional with a single scalar. Thus $r\ge j$. Restricting all endomorphisms to $S$ is surjective, so $\dim C\le d(d-r)$, giving the claim.
+- Otherwise choose $x$ with $Tx\notin S+Kx$. The condition $Bx=0$ on $B\in C$ costs at most $d$ dimensions. It forces $B(Tx)=0$ by commutation. Since $S$ is $T$-stable, $x,Tx$ are independent modulo $S$. The common kernel therefore grows by at least two dimensions. This proves the claim by induction on its codimension. `centralizer_matrix` specializes the result to the matrix commutator.
+- `factors_of_rank_le` factors every rank-at-most-$r$ matrix through $K^r$. `band_card` bounds the number of matrices at distance $j$ by $q^{1+2dj}$. `failure_bound` gives the fixed-matrix bound $q^{-3dj}$ for all eight commutators to have rank at most $\lfloor j/16\rfloor$.
+- In `comparison`, the final union uses the slightly sharper bound at $j=1$, where the cutoff is zero. Each positive distance contributes probability at most $q^{-d}$, and $d<2^d\le q^d$. This yields the same comparison constant 16 as in the paper without evaluating a geometric series.
+
+## Eighteen matrices and restriction
+
+- `Slots` is the disjoint sum of eight local positions, eight global positions, and two shift positions. `corner` and `compress` use the first $e$ coordinates of $K^d$. The trace adjoint of `iota` is given by `pair_iota`.
+- `shift_scalar` proves the common centralizer assertion for the two Jordan shifts by propagating matrix entries along diagonals. The first row and first column away from the diagonal vanish. `blocks_deletion` uses either the shift pair or the global comparison tuple after each single deletion.
+- `marginal_of_deletion` applies trace duality to the tuple whose deleted entry is zero. It cancels the commutator of any prescribed entry by choosing all remaining entries. `marginal_card` counts the resulting fibres exactly. `restriction` is the block identity for the trace error on each translated corner.
+- `Spec` records sets of row and column input/output pairs and a constant check. Inconsistent constraints on one direction remain distinct. `Spec.conj` takes unions of tests and `Spec.holds_conj` gives its semantics. `Spec.rho` is the maximum of the two span dimensions added within a position.
+- `column_bound` and `row_bound` use surjectivity of restriction to a subspace, which follows by extending a linear map. They count a single fibre even if other positions are dependent. `survival_bound` gives $q^{-16e^2}$ at each fixed translation. `somewhere_bound` unions over all $q^{8e^2}$ free corners. `kill` then unions over the collection.
+- `homogeneous_restriction` packages the actual matrix choices, the deletion property, marginal surjectivity, the common offset for any collection below the threshold, and the corner identity for every free parameter value. The matrices are chosen before the collection. The offset may depend on the collection.
+
+The matrix and counting results concern specifications over translated corners. To derive a lower bound for a proof system one also needs the correspondence between assignments and specifications, the low-cost Fourier argument, and the appropriate proof-system invariant.
+
+## The Jordan decomposition proof in Section 2
+
+The direct argument in `CountCentralizer` is sufficient for the sample count. The separate entry point `Proof.CountJordan` also proves the algebraic closure argument used in the text. All declarations in this section have the prefix `PersistentTrace.Counting.Jordan`.
+
+To check this route independently, run `lake build Proof.CountJordan`. Its main conclusions are `diagram`, `sharp` and `centralizer_matrix`. Only the final corollary `sharp` and its consequence require a finite ground field.
+
+1. `CountScalarExtension` proves `rank_map` for every field homomorphism. A rank factorization gives the upper bound. Multipliers over the original field that produce an identity matrix of the given rank give the lower bound. In `equations_map` the commutator equations in the matrix-unit basis commute with coefficient extension. Rank-nullity gives `extension_centralizer`.
+2. `CountFrobenius` proves that the fixed points of $x\mapsto x^q$ on any extension are exactly the embedded ground field by counting the roots of $X^q-X$. Frobenius preserves the geometric multiplicity by `rank_map`. Distinct eigenspaces have zero intersection, so `outside` gives $2\dim E_\lambda\le d$ when $\lambda$ is outside the base field.
+3. `CountJordanBlock` uses the positive size $n+1$ throughout. `shift` moves a coordinate vector down one position, and `block a n` adds $aI$. `block_kernel` computes the nullity of the $m$-th power of the shifted block. It is $\min(m,n+1)$ at the correct eigenvalue and zero elsewhere.
+4. `CountJordanOrbit` proves `hom_block` by evaluating an intertwiner at the last coordinate vector. Every vector killed by the corresponding target power has an explicit inverse construction from its successive images. The result for a pair of blocks is `hom_pair`.
+5. `CountJordanChain` and `CountJordanForm` construct the decomposition itself. For $Y=T-aI$, choose the longest chain $x,Yx,\ldots,Y^nx\ne0$ with $Y^{n+1}x=0$. Stabilization of the kernels bounds the search. Its bottom $Y^nx$ is outside the image of $Y^{n+1}$, since a preimage there would give a longer chain. A functional vanishing on that image and nonzero on the bottom defines the return map $v\mapsto(f(Y^iv))_{i=0}^n$. Its composite with the cyclic map is injective because every nonzero invariant kernel would meet the bottom line. Thus the kernel of the return map gives an invariant complement. `form_exists` recurses on this lower-dimensional complement. Each constructor of `Form` includes the linear equivalence witnessing one direct-sum decomposition.
+6. `CountJordanSplit` and `CountJordanDimension` split generalized kernels and intertwiner spaces by actual linear equivalences. Theorems `Form.geom` and `Form.centralizer` compute the geometric multiplicities and the sum of minima over ordered block pairs at equal eigenvalues.
+7. In `CountJordanLevels`, `width l a h` counts the blocks of eigenvalue $a$ and size at least $h+1$. `square_columns` proves the identity between the sum of minima and the sum of squares of these widths, with repetitions retained. `pairs_le` bounds one factor in each square by the maximum geometric multiplicity.
+8. In `CountJordan`, `diagram` gives the exact formula for the original matrix with a Jordan list over the algebraic closure. `sharp` gives $\dim C(T)\le d\max(d-j,\lfloor d/2\rfloor)$. The theorem `centralizer_matrix` has the same signature as `PersistentTrace.Counting.centralizer_matrix` and yields codimension at least $dj/2$.
+
+## Exact geometric estimate and shift generation
+
+- `Proof.CountGeometric` finishes the Section 2 proof from the Jordan decomposition. `Jordan.failure` uses `Jordan.centralizer_matrix` to bound each eight-fold trial. `Jordan.band_failure` gives the factor $q^{1-dj}$ for distance $j$. For $a=q^d$, `Jordan.geometric` bounds $(a-1)\sum_{i<n} f(i)$ by $N$ whenever $a^{i+1} f(i)\le N$. Its induction applies the same statement to $i\mapsto a f(i+1)$, so all quantities remain integers. Consequently `Jordan.failure_ratio` bounds the probability of the union by $q/(q^d-1)$, and `Jordan.comparison` produces a successful sample by this route.
+- `Proof.CountShiftUnits` supplies the matrix-unit proof in Section 4. With indices starting at zero, `shift_projector` proves $I-J^\top J=E_{00}$. The identity `shift_units` is $(J^\top)^i E_{00} J^j=E_{ij}$. It gives `shift_generate`, equality of the generated algebra with the full matrix algebra, and `shift_scalar_via_units`, scalarity of any common commuting matrix.
